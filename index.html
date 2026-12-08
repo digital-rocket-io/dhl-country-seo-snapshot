@@ -467,17 +467,18 @@
   <section class="view active" data-view="snapshot">
     <div class="card" style="padding:16px 18px; display:flex; flex-direction:column; gap:12px;">
       <div class="sec-head" style="margin:0;">
-        <div class="titlewrap"><h2 style="font-size:14px;">Global search visitors -- last 10 months</h2></div>
+        <div class="titlewrap"><h2 style="font-size:14px;">Global search visitors -- last <span class="js-mcount">10</span> months</h2></div>
         <span class="hint">DHL's blog &amp; advice hub, English version, all countries</span>
       </div>
       <details class="info-box" open>
         <summary>See the exact numbers, month by month</summary>
         <div class="info-body"><div class="tbl-wrap"><table id="hubWorldTable"></table></div></div>
       </details>
+      <div id="worldTrendCharts" class="trend-grid"></div>
     </div>
     <div class="card" style="padding:16px 18px; display:flex; flex-direction:column; gap:12px;">
       <div class="sec-head" style="margin:0;">
-        <div class="titlewrap"><h2 style="font-size:14px;">Visitors from search -- last 10 months</h2></div>
+        <div class="titlewrap"><h2 style="font-size:14px;">Visitors from search -- last <span class="js-mcount">10</span> months</h2></div>
         <span class="hint">DHL's blog &amp; advice hub only, English version</span>
       </div>
       <details class="info-box" open>
@@ -485,11 +486,11 @@
         <div class="info-body"><div class="tbl-wrap"><table id="hubMonthlyTable"></table></div></div>
       </details>
       <details class="info-box" open>
-        <summary>December, broken down by week</summary>
+        <summary><span class="js-wkmonth">December</span>, broken down by week</summary>
         <div class="info-body"><div class="tbl-wrap"><table id="hubWeeklyTable"></table></div></div>
       </details>
       <div id="trendCharts" class="trend-grid"></div>
-      <span class="trend-note">Bars show Mar&rsquo;26&ndash;Dec&rsquo;26 (left to right); the brightest bar is the latest month. Hover a bar for the exact number.</span>
+      <span class="trend-note">Bars show <span class="js-mrange">Mar&rsquo;26&ndash;Dec&rsquo;26</span> (left to right); the brightest bar is the latest month. Hover a bar for the exact number.</span>
     </div>
 
     <div class="card" style="padding:16px 18px; display:flex; flex-direction:column; gap:12px;">
@@ -502,7 +503,7 @@
         <div class="info-body"><div class="tbl-wrap"><table id="hubMonthlyTableExtra"></table></div></div>
       </details>
       <details class="info-box" open>
-        <summary>December, broken down by week</summary>
+        <summary><span class="js-wkmonth">December</span>, broken down by week</summary>
         <div class="info-body"><div class="tbl-wrap"><table id="hubWeeklyTableExtra"></table></div></div>
       </details>
     </div>
@@ -527,6 +528,14 @@
     <div id="aiGlobal" style="display:flex; flex-direction:column; gap:14px;"></div>
     <div class="sec-head comp-sub"><div class="titlewrap"><h2>Top 3 countries</h2><p class="view-sub">The countries where AI tools mention DHL most.</p></div></div>
     <div id="aiCountries" style="display:flex; flex-direction:column; gap:14px;"></div>
+    <div class="sec-head comp-sub">
+      <div class="titlewrap"><h2>Our 5 markets</h2><p class="view-sub">AI mentions of DHL in each market we report on.</p></div>
+      <div class="hub-select-wrap">
+        <span class="hub-select-lbl">Market</span>
+        <select id="aiMarketSelect"></select>
+      </div>
+    </div>
+    <div id="aiMarket" style="display:flex; flex-direction:column; gap:14px;"></div>
   </section>
 
   <section class="view" data-view="keywords">
@@ -805,13 +814,19 @@
     document.getElementById("hubMonthlyTable").innerHTML = head + '<tbody>'+body+'</tbody>';
   })();
 
+  // Weekly table labels: the month being reported and its Sun-Sat week ranges (update with the data each month).
+  var HUB_WEEKS = {month:"December", ranges:["Nov 29&ndash;Dec 5","Dec 6&ndash;12","Dec 13&ndash;19","Dec 20&ndash;26","none in Dec"]};
+  function wkHead(){
+    var last = HUB_MONTHS[HUB_MONTHS.length-1].replace("’","&rsquo;");
+    return '<thead><tr><th>Market &middot; metric</th>' + HUB_WEEKS.ranges.map(function(r,i){ return '<th>Week-'+(i+1)+'<br><span class="wk-range">'+r+'</span></th>'; }).join("") + '<th>'+last+' Overall</th></tr></thead>';
+  }
   function wkCell(v){
     if(v === null || v === undefined) return '<td class="num" style="color:var(--text-muted);">&ndash;</td>';
     return '<td class="num">'+v.toLocaleString()+'</td>';
   }
 
   (function renderWeeklyTable(){
-    var head = '<thead><tr><th>Market &middot; metric</th><th>Week-1<br><span class="wk-range">Nov 29&ndash;Dec 5</span></th><th>Week-2<br><span class="wk-range">Dec 6&ndash;12</span></th><th>Week-3<br><span class="wk-range">Dec 13&ndash;19</span></th><th>Week-4<br><span class="wk-range">Dec 20&ndash;26</span></th><th>Week-5<br><span class="wk-range">none in Dec</span></th><th>Dec&rsquo;26 Overall</th></tr></thead>';
+    var head = wkHead();
     var body = MARKETS.map(function(m){
       var h = HUB[m.id];
       var overallT = h.wkTraffic.filter(function(v){return v!==null;}).pop();
@@ -875,7 +890,7 @@
       '<span class="ai-total">Mentions across the 4 tools <b>'+totM.toLocaleString()+'</b></span></div>' +
       share +
       '<div class="ai-rows"><div class="ai-row hdr"><span>AI tool</span><span>Mentions of DHL</span><span>DHL pages cited</span><span>Share</span></div>' + rows + '</div>' +
-      '<span class="k-sub">Share = that tool\'s part of all DHL mentions in this market. A page can be cited by more than one tool, so the cited-page counts are not added up. Source: Semrush AI Visibility, same report date as above.</span>' +
+      '<span class="k-sub">Share = that tool\'s part of all DHL mentions in this market. A page can be cited by more than one tool, so the cited-page counts are not added up.</span>' +
       '</div>';
   }
   var TRAFFIC_COST = {sa:42200,ae:23900,pk:12900,ma:8900,eg:7700};
@@ -885,10 +900,10 @@
   function deltaClass(n){ if(n===null||n===undefined) return "flat"; return n>0?"up":(n<0?"down":"flat"); }
 
   // ---- Quick Snapshot: trend mini-charts ----
-  function renderTrendCharts(){
+  function renderTrendCharts(elId, src){
     var html = MARKETS.map(function(m){
-      var h = HUB[m.id];
-      var vals = h.traffic;
+      var vals = src(m.id);
+      if(!vals) return "";
       var max = Math.max.apply(null, vals.filter(function(v){return v!=null;}).concat([1]));
       var bars = vals.map(function(v,i){
         var hgt = (v==null) ? 3 : Math.max(4, Math.round((v/max)*44));
@@ -903,9 +918,10 @@
         '<div class="mbar-row">'+bars+'</div>' +
         '</div>';
     }).join("");
-    document.getElementById("trendCharts").innerHTML = html;
+    document.getElementById(elId).innerHTML = html;
   }
-  renderTrendCharts();
+  renderTrendCharts("trendCharts", function(id){ return HUB[id].traffic; });
+  renderTrendCharts("worldTrendCharts", function(id){ return HUB_WW[id] ? HUB_WW[id].t : null; });
 
   // ---- Quick Snapshot: global hub traffic ----
   (function renderWorldTable(){
@@ -955,13 +971,7 @@
     document.getElementById("hubMonthlyTableExtra").innerHTML = head + '<tbody>'+body+'</tbody>';
   })();
   (function renderWeeklyTableExtra(){
-    var head = '<thead><tr><th>Market &middot; metric</th>'+
-      '<th>Week-1<br><span class="wk-range">Nov 29&ndash;Dec 5</span></th>'+
-      '<th>Week-2<br><span class="wk-range">Dec 6&ndash;12</span></th>'+
-      '<th>Week-3<br><span class="wk-range">Dec 13&ndash;19</span></th>'+
-      '<th>Week-4<br><span class="wk-range">Dec 20&ndash;26</span></th>'+
-      '<th>Week-5<br><span class="wk-range">none in Dec</span></th>'+
-      '<th>Dec&rsquo;26 Overall</th></tr></thead>';
+    var head = wkHead();
     var body = HUB_LANG_MARKETS.map(function(m){
       var h = HUB_LANG[m.id];
       var overallT = h.wkTraffic.filter(function(v){return v!==null;}).pop();
@@ -1001,15 +1011,13 @@
       ["Value of that traffic", "If bought as ads, est./month", "$"+fmt(TRAFFIC_COST[m.id]), null],
       ["Free vs. paid traffic", "Share from search, not ads", m.trafficShare+"%", null],
       ["Visitors from ads", "Paid traffic, est./month", fmt(m.paidTraffic), null],
-      ["Keywords DHL pays for", "Paid keywords", String(m.paidKeywords), null],
-      ["Mentioned by AI tools", "ChatGPT, Gemini and similar", String(m.aiMentions), null],
-      ["Pages AI tools cite", "AI-cited pages", fmt(m.aiCited), null]
+      ["Keywords DHL pays for", "Paid keywords", String(m.paidKeywords), null]
     ];
     document.getElementById("perfKpiGrid").innerHTML = cells.map(function(c){
       var d = c[3];
       var deltaHtml = (d===null||d===undefined) ? "" : '<span class="k-delta '+deltaClass(d)+'">'+pct(d)+'</span>';
       return '<div class="kpi card"><span class="k-lbl">'+c[0]+'</span><span class="k-val">'+c[2]+'</span><span class="k-sub">'+c[1]+'</span>'+deltaHtml+'</div>';
-    }).join("") + countryBox(id) + aiBox(id);
+    }).join("") + countryBox(id);
     document.getElementById("perfKpiSub").textContent =
       "Authority score " + m.authority + " \u00b7 " + fmt(BACKLINKS_DOMAIN) + " backlinks \u00b7 " + fmt(REFDOMAINS_DOMAIN) + " referring domains -- same across all 5 markets.";
   }
@@ -1057,6 +1065,11 @@
       ["DHL pages cited", "By AI tools, worldwide", fmt(g.cited)]
     ].map(function(c){ return '<div class="kpi card"><span class="k-lbl">'+c[0]+'</span><span class="k-val">'+c[2]+'</span><span class="k-sub">'+c[1]+'</span></div>'; }).join("");
     document.getElementById("aiGlobal").innerHTML = aiToolsBox("Which AI tools mention DHL worldwide", g, 0);
+    var aiSel = document.getElementById("aiMarketSelect");
+    aiSel.innerHTML = MARKETS.map(function(m){ return '<option value="'+m.id+'">'+m.name+'</option>'; }).join("");
+    function renderAiMarket(){ document.getElementById("aiMarket").innerHTML = aiBox(aiSel.value || MARKETS[0].id); }
+    aiSel.addEventListener("change", renderAiMarket);
+    renderAiMarket();
     document.getElementById("aiCountries").innerHTML = AI_TOP3.map(function(c, i){ return aiToolsBox("Which AI tools mention DHL in "+c.name, c, i+1); }).join("");
   })();
 
@@ -1231,6 +1244,13 @@
     });
   }
   renderTasks();
+
+  // ---- Labels that follow the data (months shown, reported month) ----
+  (function fillLabels(){
+    document.querySelectorAll(".js-mcount").forEach(function(e){ e.textContent = HUB_MONTHS.length; });
+    document.querySelectorAll(".js-wkmonth").forEach(function(e){ e.textContent = HUB_WEEKS.month; });
+    document.querySelectorAll(".js-mrange").forEach(function(e){ e.textContent = HUB_MONTHS[0] + "\u2013" + HUB_MONTHS[HUB_MONTHS.length-1]; });
+  })();
 
   // ---- View router ----
   (function initRouter(){
