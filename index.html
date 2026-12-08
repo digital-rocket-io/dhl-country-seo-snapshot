@@ -457,6 +457,7 @@
   <div class="view-nav" role="tablist">
     <button class="tab" data-view="snapshot" aria-selected="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Quick Snapshot</button>
     <button class="tab" data-view="performance" aria-selected="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></svg>Performance</button>
+    <button class="tab" data-view="ai" aria-selected="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z"/></svg>AI Performance</button>
     <button class="tab" data-view="keywords" aria-selected="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Keywords</button>
     <button class="tab" data-view="competitors" aria-selected="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.8-3.4 3-5 5.5-5s4.7 1.6 5.5 5"/><circle cx="18" cy="9" r="2.4"/><path d="M16 20c.4-2.2 1.6-3.6 3-4"/></svg>Competitors</button>
     <button class="tab" data-view="blogs" aria-selected="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 3h9l4 4v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v5h5M8 13h8M8 17h5"/></svg>Blog Delivery</button>
@@ -518,6 +519,14 @@
     <div class="glance-row" id="glanceRow"></div>
     <div class="kpi-grid" id="perfKpiGrid"></div>
     <span class="hint" id="perfKpiSub"></span>
+  </section>
+
+  <section class="view" data-view="ai">
+    <div class="sec-head"><div class="titlewrap"><h2>AI Performance</h2><p class="view-sub">How often AI tools mention DHL, worldwide and in the top 3 countries.</p></div></div>
+    <div class="kpi-grid" id="aiGlobalKpis" style="grid-template-columns:repeat(3,1fr);"></div>
+    <div id="aiGlobal" style="display:flex; flex-direction:column; gap:14px;"></div>
+    <div class="sec-head comp-sub"><div class="titlewrap"><h2>Top 3 countries</h2><p class="view-sub">The countries where AI tools mention DHL most.</p></div></div>
+    <div id="aiCountries" style="display:flex; flex-direction:column; gap:14px;"></div>
   </section>
 
   <section class="view" data-view="keywords">
@@ -1007,6 +1016,49 @@
   perfSel.addEventListener("change", function(){ renderPerf(); renderGlance(); });
   renderPerf();
   renderGlance();
+
+  // ---- AI Performance view: Worldwide + top 3 countries by AI mentions (Semrush AI Visibility, dhl.com) ----
+  var AI_GLOBAL = {name:"Worldwide", vis:58, mentions:177300, cited:31900, ai:{chatgpt:{m:37200,c:17300}, aiov:{m:37900,c:11500}, aimode:{m:42500,c:8600}, gemini:{m:59700,c:5400}}};
+  var AI_TOP3 = [
+    {cc:"US", name:"United States", vis:75, mentions:30900, cited:4800, ai:{chatgpt:{m:7100,c:2600}, aiov:{m:11000,c:2100}, aimode:{m:5100,c:1200}, gemini:{m:7600,c:964}}},
+    {cc:"NL", name:"Netherlands", vis:69, mentions:12400, cited:1000, ai:{chatgpt:{m:1800,c:518}, aiov:{m:4300,c:430}, aimode:{m:2700,c:238}, gemini:{m:3600,c:155}}},
+    {cc:"UK", name:"United Kingdom", vis:74, mentions:8000, cited:1300, ai:{chatgpt:{m:1400,c:533}, aiov:{m:3000,c:729}, aimode:{m:1400,c:264}, gemini:{m:2100,c:190}}}
+  ];
+  function aiToolsBox(title, d, rank){
+    var totM = 0, maxV = 1;
+    AI_TOOLS.forEach(function(t){ var x = d.ai[t[0]] || {m:0,c:0}; totM += x.m; maxV = Math.max(maxV, x.m, x.c); });
+    var share = '<div class="ai-share" role="img" aria-label="Share of AI mentions by tool">' + AI_TOOLS.map(function(t){
+      var x = d.ai[t[0]] || {m:0}; var w = totM ? x.m/totM*100 : 0;
+      return '<span title="'+t[1]+': '+x.m.toLocaleString()+' mentions ('+Math.round(w)+'%)" style="width:'+w+'%; background:'+t[2]+';"></span>';
+    }).join("") + '</div>';
+    function bar(v, color){
+      return '<div class="ai-bar"><div class="trk"><div class="fil" style="width:'+Math.max(2, Math.round(v/maxV*100))+'%; background:'+color+';"></div></div><span class="v">'+fmt(v)+'</span></div>';
+    }
+    var rows = AI_TOOLS.map(function(t){
+      var x = d.ai[t[0]] || {m:0,c:0};
+      var pct = totM ? Math.round(x.m/totM*100) : 0;
+      return '<div class="ai-row"><span class="ai-name"><i style="background:'+t[2]+';"></i>'+t[1]+'</span>' +
+        bar(x.m, t[2]) + bar(x.c, 'color-mix(in srgb, '+t[2]+' 45%, var(--surface-2))') +
+        '<span class="ai-pct">'+pct+'%</span></div>';
+    }).join("");
+    return '<div class="kpi card ai-box">' +
+      '<div class="ai-head"><span class="ai-title">'+(rank?'#'+rank+' &middot; ':'')+title+'</span>' +
+      '<span class="ai-total">AI visibility <b>'+d.vis+'</b> &middot; Mentions <b>'+fmt(d.mentions)+'</b> &middot; Pages cited <b>'+fmt(d.cited)+'</b></span></div>' +
+      share +
+      '<div class="ai-rows"><div class="ai-row hdr"><span>AI tool</span><span>Mentions of DHL</span><span>DHL pages cited</span><span>Share</span></div>' + rows + '</div>' +
+      '<span class="k-sub">Share = that tool\'s part of all DHL mentions. A page can be cited by more than one tool, so the cited-page counts are not added up.</span>' +
+      '</div>';
+  }
+  (function renderAiView(){
+    var g = AI_GLOBAL;
+    document.getElementById("aiGlobalKpis").innerHTML = [
+      ["AI visibility score", "Worldwide, out of 100", String(g.vis)],
+      ["Mentions of DHL", "Across the 4 AI tools, worldwide", fmt(g.mentions)],
+      ["DHL pages cited", "By AI tools, worldwide", fmt(g.cited)]
+    ].map(function(c){ return '<div class="kpi card"><span class="k-lbl">'+c[0]+'</span><span class="k-val">'+c[2]+'</span><span class="k-sub">'+c[1]+'</span></div>'; }).join("");
+    document.getElementById("aiGlobal").innerHTML = aiToolsBox("Which AI tools mention DHL worldwide", g, 0);
+    document.getElementById("aiCountries").innerHTML = AI_TOP3.map(function(c, i){ return aiToolsBox("Which AI tools mention DHL in "+c.name, c, i+1); }).join("");
+  })();
 
   // ---- Keywords view ----
   var kwSel = document.getElementById("kwMarketSelect");
